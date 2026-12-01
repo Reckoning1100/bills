@@ -91,12 +91,41 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 .del{display:block;width:100%;min-height:46px;color:var(--red);font-size:17px;text-align:center}
 .del.arm{background:var(--red);color:#fff}
 .foot{font-size:13px;color:var(--mute);margin:-14px 32px 22px}
+.hd{display:flex;justify-content:space-between;align-items:center}
+.hd .ib{margin-right:-8px}
+.hero{background:var(--cell);border-radius:10px;margin:0 16px 22px;padding:16px}
+.hero .k{font-size:13px;color:var(--mute);text-transform:uppercase}
+.hero .v{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.hero .s{color:var(--mute);font-size:15px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.trio div{font-size:13px;color:var(--mute)}
+.trio b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.prog{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--fill);margin-top:12px}
+.prog i{display:block;height:100%}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:11px 16px;border-bottom:.5px solid var(--sep);width:100%;text-align:left}
+.crow:last-child{border:0}
+.crow .cn{display:flex;align-items:center;gap:8px;font-size:17px}
+.crow .cn i{width:10px;height:10px;border-radius:50%;flex:none}
+.crow .ct{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.crow .cm{font-size:13px;color:var(--mute)}
+.crow .cb{grid-column:1/-1;height:5px;border-radius:3px;background:var(--fill);overflow:hidden}
+.crow .cb i{display:block;height:100%}
+.srow{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 16px;border-bottom:.5px solid var(--sep);gap:10px;font-size:17px}
+.srow:last-child{border:0}
+.switch{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;cursor:pointer;flex:none;transition:background .2s;margin:0}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.switch:checked{background:var(--green)}
+.switch:checked::after{transform:translateX(20px)}
+.act{display:block;width:100%;min-height:46px;padding:0 16px;text-align:left;color:var(--blue);font-size:17px;border-bottom:.5px solid var(--sep)}
+.act:last-child{border:0}
+.act.red{color:var(--red)}
+.act.arm{background:var(--red);color:#fff}
 </style>
 </head>
 <body>
 <main>
   <div class="pad top">
-    <h1>Bills</h1>
+    <div class="hd"><h1>Bills</h1><button class="ib" id="gear" aria-label="Summary and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="butt"><circle cx="12" cy="12" r="8.3" stroke-width="3.4" stroke-dasharray="3.2 3.32"/><circle cx="12" cy="12" r="6.2" stroke-width="2"/><circle cx="12" cy="12" r="2.4" stroke-width="2"/></svg></button></div>
     <p class="sum" id="sum"></p>
     <label class="search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><input id="q" type="search" placeholder="Search" autocomplete="off"></label>
   </div>
@@ -125,6 +154,13 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
     <div class="grp"><div class="fld" style="grid-template-columns:1fr"><input id="f-note" placeholder="Account, autopay, website…" maxlength="80" style="text-align:left"></div></div>
     <div class="grp" id="delgrp"><button type="button" class="del" id="del">Delete Bill</button></div>
   </form>
+</div>
+
+<div class="sheet" id="stats" hidden>
+  <div class="panel">
+    <div class="nav"><span></span><h2>Summary</h2><button type="button" class="r" id="stdone">Done</button></div>
+    <div id="stbody"></div>
+  </div>
 </div>
 
 <script>
@@ -248,6 +284,45 @@ $('form').onsubmit=e=>{
 $('f-amt').onblur=e=>{const v=parseFloat(e.target.value.replace(/[^0-9.]/g,''));if(isFinite(v))e.target.value=v.toFixed(2)};
 $('del').onclick=e=>{const d=e.currentTarget;if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent='Tap again to delete';return}S.bills=S.bills.filter(b=>b!==editing);save();closeSheet();render()};
 $('add').onclick=()=>openSheet(null);
+
+/* summary & settings */
+function renderStats(){
+  const all=S.bills.map(b=>({b,s:state(b)})),cur=curK(),mon=today.toLocaleDateString('en-US',{month:'long'});
+  const monthly=S.bills.reduce((a,b)=>a+b.amount,0);
+  const paid=S.bills.filter(b=>b.paid[cur]).reduce((a,b)=>a+b.amount,0);
+  const over=all.filter(r=>!r.s.paid&&r.s.days<0).reduce((a,r)=>a+r.b.amount,0);
+  const left=all.filter(r=>!r.s.paid&&r.s.due<=new Date(today.getFullYear(),today.getMonth()+1,0)).reduce((a,r)=>a+r.b.amount,0);
+  const den=paid+left||1;
+  const cats=CATS.slice(1).map(c=>{const bs=S.bills.filter(b=>b.cat===c.k);return{...c,n:bs.length,t:bs.reduce((a,b)=>a+b.amount,0)}}).filter(c=>c.n).sort((a,b)=>b.t-a.t);
+  const max=Math.max(1,...cats.map(c=>c.t));
+  const big=[...S.bills].sort((a,b)=>b.amount-a.amount).slice(0,5);
+  const pct=t=>monthly?Math.round(t/monthly*100)+'%':'0%';
+  $('stbody').innerHTML=`
+  <div class="hero"><div class="k">All bills</div><div class="v">${money(monthly)}<span class="s" style="font-size:17px;font-weight:400"> / month</span></div>
+    <div class="s">${money(monthly*12)} a year · ${S.bills.length} bill${S.bills.length===1?'':'s'}</div>
+    <div class="trio"><div>Paid in ${mon}<b style="color:var(--green)">${money(paid)}</b></div><div>Left to pay<b>${money(left)}</b></div><div>Overdue<b style="color:${over?'var(--red)':'var(--ink)'}">${money(over)}</b></div></div>
+    <div class="prog" aria-hidden="true"><i style="width:${paid/den*100}%;background:var(--green)"></i><i style="width:${over/den*100}%;background:var(--red)"></i></div></div>
+  <p class="cap">By category · per month</p>
+  <div class="grp">${cats.length?cats.map(c=>`<button class="crow" data-go="${c.k}"><span class="cn"><i style="background:${c.c}"></i>${c.l}</span><span class="ct">${money(c.t)}</span><span class="cm">${c.n} bill${c.n===1?'':'s'} · ${pct(c.t)} of total · ${money(c.t*12)}/yr</span><span></span><span class="cb"><i style="width:${c.t/max*100}%;background:${c.c}"></i></span></button>`).join(''):'<div class="srow" style="color:var(--mute)">No bills yet</div>'}</div>
+  ${big.length?`<p class="cap">Biggest bills</p><div class="grp">${big.map(b=>`<div class="srow"><span>${esc(b.name)}</span><span style="font-variant-numeric:tabular-nums;color:var(--mute)">${money(b.amount)}</span></div>`).join('')}</div>`:''}
+  <p class="cap">Settings</p>
+  <div class="grp">
+    <label class="srow">Show paid bills<input type="checkbox" class="switch" id="st-paid" ${S.showPaid?'checked':''}></label>
+    ${S.bills.length?'':'<button class="act" id="st-sample">Load sample bills</button>'}
+    ${S.bills.length?'<button class="act red" id="st-wipe">Delete all bills</button>':''}
+  </div>
+  <p class="foot" style="margin-top:-14px">Your bills are saved only on this phone.</p>`;
+}
+$('gear').onclick=()=>{renderStats();$('stats').hidden=false;document.body.style.overflow='hidden'};
+const closeStats=()=>{$('stats').hidden=true;document.body.style.overflow=''};
+$('stdone').onclick=closeStats;
+$('stats').onclick=e=>{
+  if(e.target.id==='stats')return closeStats();
+  const g=e.target.closest('[data-go]');if(g){tab=g.dataset.go;try{localStorage.setItem('bills-tab',tab)}catch(x){}closeStats();render();return}
+  if(e.target.id==='st-sample'){S.bills=seed();S.sample=true;save();render();renderStats();return}
+  if(e.target.id==='st-wipe'){const w=e.target;if(!w.classList.contains('arm')){w.classList.add('arm');w.textContent='Tap again to delete all '+S.bills.length+' bills';return}S.bills=[];S.sample=false;save();render();renderStats()}
+};
+$('stats').addEventListener('change',e=>{if(e.target.id==='st-paid'){S.showPaid=e.target.checked;save();render()}});
 
 /* keep dates current */
 function tickDate(){const t=midnight(new Date());if(+t!==+today){today=t;render()}}
