@@ -174,7 +174,7 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 <nav class="bar pad">
   <button class="ib" id="paidtoggle" aria-label="Show or hide paid bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 10h9M9.5 14h5"/></svg></button>
   <div class="mid" id="status"></div>
-  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.20, connecting"><i></i><span>v0.20</span></span></div>
+  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.21, connecting"><i></i><span>v0.21</span></span></div>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
@@ -318,11 +318,18 @@ function state(b,x=inst(b)){
   return{...x,paid,days,cls,txt};
 }
 
-const WINDOW=40;/* Upcoming shows unpaid bills due within this many days (and anything overdue) */
+/* Upcoming shows this calendar month: unpaid bills due by month end (and anything overdue), plus what's been paid this month */
 const TABS=[{k:'upcoming',l:'Upcoming Bills',c:'#007aff',i:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'},{k:'all',l:'All Bills',c:'#007aff',i:'<path d="M4 6h16M4 12h16M4 18h16"/>'}];
 let tab='upcoming',q='';
 try{const t=localStorage.getItem('bills-tab');if(t==='all'||t==='upcoming')tab=t}catch(e){}
-const soonish=r=>!r.s.paid&&r.s.days<=WINDOW;
+const monthEnd=()=>new Date(today.getFullYear(),today.getMonth()+1,0);
+const soonish=r=>!r.s.paid&&r.s.due<=monthEnd();
+/* the most recent payment dated this month that's been made, if any */
+function paidThisMonth(b){
+  const a=new Date(today.getFullYear(),today.getMonth(),1),z=new Date(today.getFullYear(),today.getMonth()+1,1);let hit=null;
+  for(let n=Math.max(0,idxBefore(b,a)+1),d;(d=occ(b,n))<z;n++)if(isPaid(b,iso(d)))hit={k:iso(d),due:d,next:occ(b,n+1)};
+  return hit&&{b,s:state(b,hit)};
+}
 function render(){
   const all=S.bills.map(b=>({b,s:state(b)}));
   const ahead=S.bills.map(b=>({b,s:state(b,nextInst(b))}));
@@ -333,7 +340,7 @@ function render(){
   $('tabs').innerHTML=TABS.map(c=>{const n=c.k==='upcoming'?ahead.filter(soonish).length:all.length;
     return `<button class="tab ${tab===c.k?'on':''}" role="tab" aria-selected="${tab===c.k}" data-t="${c.k}" style="--tc:${c.c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${c.i}</svg>${c.l}${n?`<span class="n">${n}</span>`:''}</button>`}).join('');
   $('demo').innerHTML=S.sample?`<div class="demo"><span>These are sample bills to show how it works.</span><button id="clear">Remove samples</button></div>`:'';
-  let rows=(tab==='all'?all:ahead.filter(soonish)).filter(r=>(!q||(r.b.name+' '+r.b.note).toLowerCase().includes(q)));
+  let rows=(tab==='all'?all:[...ahead.filter(soonish),...S.bills.map(paidThisMonth).filter(Boolean)]).filter(r=>(!q||(r.b.name+' '+r.b.note).toLowerCase().includes(q)));
   rows.sort((a,b)=>a.s.due-b.s.due||a.b.name.localeCompare(b.b.name));
   const un=rows.filter(r=>!r.s.paid),pd=rows.filter(r=>r.s.paid);
   const catL=k=>CATS.find(c=>c.k===k)?.l||'Other';
@@ -342,7 +349,7 @@ function render(){
     <button class="body" data-edit="${b.id}"><div class="l1"><span class="nm">${esc(b.name)}</span><span class="amt"><span>${money(b.amount)}</span></span></div><div class="l2">${s.txt}${b.auto?'<span class="auto">Autopay</span>':''}</div><div class="l3">${[catL(b.cat),b.freq&&b.freq!=='monthly'?fq(b).l:'',esc(b.note)].filter(Boolean).join(' · ')}</div></button>${confirmId===b.id?`<button class="rmgo" data-rmgo="${b.id}">Delete</button>`:''}${hasPay(b)?`<a class="pay" href="${esc(payHref(b.pay))}" aria-label="Pay ${esc(b.name)}">Pay</a>`:''}</li>`;
   let h=un.map(li).join('');
   if(pd.length)h+=`<li class="sec">Paid</li>`+(S.showPaid?pd.map(li).join(''):`<li class="l3" style="padding-bottom:10px">${pd.length} hidden</li>`);
-  if(!rows.length)h=`<li class="empty">${q?'No matches.':(tab==='upcoming'&&S.bills.length?'Nothing due in the next '+WINDOW+' days.':editMode?'No bills here yet.<br>Tap + below to add one.':'No bills here yet.<br>Tap the pencil, then + to add one.')}</li>`;
+  if(!rows.length)h=`<li class="empty">${q?'No matches.':(tab==='upcoming'&&S.bills.length?'Nothing due this month.':editMode?'No bills here yet.<br>Tap + below to add one.':'No bills here yet.<br>Tap the pencil, then + to add one.')}</li>`;
   $('list').innerHTML=h;
   $('status').innerHTML=over.length?`<span style="color:var(--red);font-weight:600">${over.length} overdue</span><small>${un.length} unpaid</small>`:`${all.filter(r=>!r.s.paid).length} unpaid<small>Updated ${today.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small>`;
 }
