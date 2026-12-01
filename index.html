@@ -57,6 +57,10 @@ ul{list-style:none;margin:0;padding:0}
 .amt{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:4px}
 .amt::after{content:"";width:7px;height:7px;border-right:2px solid var(--sep);border-top:2px solid var(--sep);transform:rotate(45deg);margin-left:4px}
 .l2{font-size:15px;margin-top:2px;color:var(--ink)}
+.pay{position:absolute;right:0;top:36px;display:grid;place-items:center;min-width:56px;height:30px;padding:0 14px;border-radius:15px;background:var(--blue);color:#fff;font-size:15px;font-weight:600;text-decoration:none}
+.pay:active{opacity:.7}
+.haspay .l2,.haspay .l3{padding-right:66px}
+.paid .pay{background:var(--fill);color:var(--blue)}
 .l3{font-size:15px;color:var(--mute);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .over .nm,.over .amt,.over .l2{color:var(--red)}
 .soon .l2{color:var(--orange)}
@@ -142,7 +146,7 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 <nav class="bar pad">
   <button class="ib" id="paidtoggle" aria-label="Show or hide paid bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 10h9M9.5 14h5"/></svg></button>
   <div class="mid" id="status"></div>
-  <div class="addw"><button class="ib" id="add" aria-label="Add a bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><span id="ver">v0.10</span></div>
+  <div class="addw"><button class="ib" id="add" aria-label="Add a bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><span id="ver">v0.11</span></div>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
@@ -159,6 +163,9 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
     <p class="foot" id="foot">Repeats every month on this day. In shorter months it's due on the last day.</p>
     <p class="cap">Notes</p>
     <div class="grp"><div class="fld" style="grid-template-columns:1fr"><input id="f-note" placeholder="Account, autopay, website…" maxlength="80" style="text-align:left"></div></div>
+    <p class="cap">Pay</p>
+    <div class="grp"><div class="fld" style="grid-template-columns:1fr"><input id="f-pay" placeholder="Website or Shortcut name" maxlength="300" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-align:left"></div></div>
+    <p class="foot">Paste the company's billing web address, or type the exact name of a Shortcut that opens its app. A Pay button then appears on the bill.</p>
     <div class="grp" id="delgrp"><button type="button" class="del" id="del">Delete Bill</button></div>
   </form>
 </div>
@@ -283,8 +290,8 @@ function render(){
   rows.sort((a,b)=>a.s.due-b.s.due||a.b.name.localeCompare(b.b.name));
   const un=rows.filter(r=>!r.s.paid),pd=rows.filter(r=>r.s.paid);
   const catL=k=>CATS.find(c=>c.k===k)?.l||'Other';
-  const li=({b,s})=>`<li class="row ${s.cls}"><button class="chk" data-pay="${b.id}" aria-label="${s.paid?'Mark '+esc(b.name)+' unpaid':'Mark '+esc(b.name)+' paid'}" aria-pressed="${s.paid}"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>
-    <button class="body" data-edit="${b.id}"><div class="l1"><span class="nm">${esc(b.name)}</span><span class="amt"><span>${money(b.amount)}</span></span></div><div class="l2">${s.txt}</div><div class="l3">${[tab==='all'?catL(b.cat):'',b.freq&&b.freq!=='monthly'?fq(b).l:'',esc(b.note)].filter(Boolean).join(' · ')}</div></button></li>`;
+  const li=({b,s})=>`<li class="row ${s.cls}${b.pay&&payHref(b.pay)!=='#'?' haspay':''}"><button class="chk" data-pay="${b.id}" aria-label="${s.paid?'Mark '+esc(b.name)+' unpaid':'Mark '+esc(b.name)+' paid'}" aria-pressed="${s.paid}"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>
+    <button class="body" data-edit="${b.id}"><div class="l1"><span class="nm">${esc(b.name)}</span><span class="amt"><span>${money(b.amount)}</span></span></div><div class="l2">${s.txt}</div><div class="l3">${[tab==='all'?catL(b.cat):'',b.freq&&b.freq!=='monthly'?fq(b).l:'',esc(b.note)].filter(Boolean).join(' · ')}</div></button>${b.pay&&payHref(b.pay)!=='#'?`<a class="pay" href="${esc(payHref(b.pay))}" aria-label="Pay ${esc(b.name)}">Pay</a>`:''}</li>`;
   let h=un.map(li).join('');
   if(pd.length)h+=`<li class="sec">Paid</li>`+(S.showPaid?pd.map(li).join(''):`<li class="l3" style="padding-bottom:10px">${pd.length} hidden</li>`);
   if(!rows.length)h=`<li class="empty">${q?'No matches.':'No bills here yet.<br>Tap the pencil below to add one.'}</li>`;
@@ -302,6 +309,15 @@ $('list').onclick=e=>{
   const ed=e.target.closest('[data-edit]');if(ed)openSheet(ed.dataset.edit);
 };
 
+/* Pay: a web address opens the site (or the company's app if it supports links);
+   anything else is treated as the name of a Shortcut, which can open any app */
+function payHref(v){
+  v=v.trim();
+  if(/^[a-z][a-z0-9+.-]*:/i.test(v))return /^(https?|shortcuts):/i.test(v)?v:'#';
+  if(!/\s/.test(v)&&/\.[a-z]{2,}(\/|$)/i.test(v))return 'https://'+v;
+  return 'shortcuts://run-shortcut?name='+encodeURIComponent(v);
+}
+
 /* add / edit sheet */
 $('f-day').innerHTML=Array.from({length:31},(_,i)=>`<option value="${i+1}">${ord(i+1)}</option>`).join('');
 $('f-cat').innerHTML=CATS.slice(1).map(c=>`<option value="${c.k}">${c.l}</option>`).join('');
@@ -311,7 +327,7 @@ function openSheet(id){
   $('ftitle').textContent=b?'Edit Bill':'New Bill';$('save').textContent=b?'Done':'Add';
   $('f-name').value=b?b.name:'';$('f-amt').value=b?b.amount.toFixed(2):'';$('f-day').value=b?b.day:today.getDate();
   $('f-freq').value=b?(b.freq||'monthly'):'monthly';$('f-date').value=b?iso(state(b).due):iso(today);freqRows();
-  $('f-cat').value=b?b.cat:(tab==='all'?'essentials':tab);$('f-note').value=b?b.note:'';
+  $('f-cat').value=b?b.cat:(tab==='all'?'essentials':tab);$('f-note').value=b?b.note:'';$('f-pay').value=b?(b.pay||''):'';
   $('delgrp').hidden=!b;$('del').classList.remove('arm');$('del').textContent='Delete Bill';
   $('sheet').hidden=false;document.body.style.overflow='hidden';if(!b)setTimeout(()=>$('f-name').focus(),300);
 }
@@ -323,7 +339,7 @@ $('form').onsubmit=e=>{
   const name=$('f-name').value.trim(),amount=Math.round(parseFloat($('f-amt').value.replace(/[^0-9.]/g,''))*100)/100;
   if(!name){$('f-name').focus();return}
   if(!isFinite(amount)||amount<0){$('f-amt').value='';$('f-amt').focus();return}
-  const cat=$('f-cat').value,note=$('f-note').value.trim(),freq=$('f-freq').value;
+  const cat=$('f-cat').value,note=$('f-note').value.trim(),freq=$('f-freq').value,pay=$('f-pay').value.trim();
   let day,anchor;
   if(freq==='monthly'){
     day=+$('f-day').value;const y=today.getFullYear(),m=today.getMonth(),d=new Date(y,m,Math.min(day,daysIn(y,m)));
@@ -334,9 +350,9 @@ $('form').onsubmit=e=>{
   }
   if(editing){
     const same=(editing.freq||'monthly')===freq&&(freq==='monthly'?editing.day===day:iso(state(editing).due)===anchor);
-    Object.assign(editing,{name,amount,cat,note});
+    Object.assign(editing,{name,amount,cat,note,pay});
     if(!same)Object.assign(editing,{freq,day,anchor});
-  }else S.bills.push({id:uid(),name,amount,day,cat,note,freq,anchor,paid:{}});
+  }else S.bills.push({id:uid(),name,amount,day,cat,note,pay,freq,anchor,paid:{}});
   save();closeSheet();render();
 };
 function freqRows(){
