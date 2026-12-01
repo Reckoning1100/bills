@@ -138,12 +138,31 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 .act:last-child{border:0}
 .act.red{color:var(--red)}
 .act.arm{background:var(--red);color:#fff}
+.hd .done{color:var(--blue);font-size:17px;font-weight:600;min-height:44px;padding:0 4px}
+.rm{width:44px;height:64px;display:grid;place-items:center;margin-left:-6px}
+.rm i{width:22px;height:22px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+.rm i::after{content:"";width:10px;height:2.5px;border-radius:2px;background:#fff}
+.row.confirm .rm i{transform:rotate(90deg)}
+.rmgo{position:absolute;right:0;top:50%;transform:translateY(-50%);height:44px;padding:0 18px;border-radius:10px;background:var(--red);color:#fff;font-weight:600;font-size:16px}
+.editing .row.over{background:none}
+.editing .amt::after{display:none}
+.confirm .l1,.confirm .l2,.confirm .l3{padding-right:96px}
+.nav{position:sticky}
+.pop{position:absolute;right:10px;top:50px;min-width:240px;background:var(--cell);border-radius:13px;box-shadow:0 12px 40px rgba(0,0,0,.28);overflow:hidden;z-index:4;animation:popin .16s ease-out;transform-origin:top right}
+@keyframes popin{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.pop button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;padding:0 16px;font-size:17px;color:var(--ink);border-bottom:.5px solid var(--sep);text-align:left}
+.pop button:last-child{border:0}
+.pop svg{width:20px;height:20px;color:var(--blue)}
+#save{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#save.hold{opacity:.5}
+.toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:15px;font-weight:600;padding:8px 16px;border-radius:18px;z-index:3;white-space:nowrap;animation:popin .2s ease-out}
+@media(prefers-reduced-motion:reduce){.pop,.toast{animation:none}}
 </style>
 </head>
 <body>
 <main>
   <div class="pad top">
-    <div class="hd"><h1>Bills</h1><button class="ib" id="gear" aria-label="Summary and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 2.5A7 7 0 0 1 21.5 9H15z" fill="currentColor"/></svg></button></div>
+    <div class="hd"><h1>Bills</h1><button class="ib" id="gear" aria-label="Summary and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 2.5A7 7 0 0 1 21.5 9H15z" fill="currentColor"/></svg></button><button class="done" id="editdone" hidden>Done</button></div>
     <p class="sum" id="sum"></p>
     <label class="search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><input id="q" type="search" placeholder="Search" autocomplete="off"></label>
   </div>
@@ -155,12 +174,17 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 <nav class="bar pad">
   <button class="ib" id="paidtoggle" aria-label="Show or hide paid bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 10h9M9.5 14h5"/></svg></button>
   <div class="mid" id="status"></div>
-  <div class="addw"><button class="ib" id="add" aria-label="Add a bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.18, connecting"><i></i><span>v0.18</span></span></div>
+  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.19, connecting"><i></i><span>v0.19</span></span></div>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
   <form class="panel" id="form" autocomplete="off">
-    <div class="nav"><button type="button" id="cancel">Cancel</button><h2 id="ftitle">New Bill</h2><button type="submit" class="r" id="save">Add</button></div>
+    <div class="nav"><button type="button" id="cancel">Cancel</button><h2 id="ftitle">New Bill</h2><button type="submit" class="r" id="save">Save</button>
+      <div class="pop" id="pop" hidden role="menu">
+        <button type="button" role="menuitem" data-m="save">Save<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+        <button type="button" role="menuitem" data-m="more">Save &amp; Add Another<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <div class="toast" id="toast" hidden></div></div>
     <div class="grp">
       <div class="fld"><label for="f-name">Name</label><input id="f-name" placeholder="e.g. Rent" maxlength="40" required></div>
       <div class="fld"><label for="f-amt">Amount</label><input id="f-amt" inputmode="decimal" placeholder="$0.00" required></div>
@@ -303,11 +327,12 @@ function render(){
   rows.sort((a,b)=>a.s.due-b.s.due||a.b.name.localeCompare(b.b.name));
   const un=rows.filter(r=>!r.s.paid),pd=rows.filter(r=>r.s.paid);
   const catL=k=>CATS.find(c=>c.k===k)?.l||'Other';
-  const li=({b,s})=>`<li class="row ${s.cls}${b.pay&&payHref(b.pay)!=='#'?' haspay':''}"><button class="chk" data-pay="${b.id}" aria-label="${s.paid?'Mark '+esc(b.name)+' unpaid':'Mark '+esc(b.name)+' paid'}" aria-pressed="${s.paid}"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>
-    <button class="body" data-edit="${b.id}"><div class="l1"><span class="nm">${esc(b.name)}</span><span class="amt"><span>${money(b.amount)}</span></span></div><div class="l2">${s.txt}${b.auto?'<span class="auto">Autopay</span>':''}</div><div class="l3">${[tab==='all'?catL(b.cat):'',b.freq&&b.freq!=='monthly'?fq(b).l:'',esc(b.note)].filter(Boolean).join(' · ')}</div></button>${b.pay&&payHref(b.pay)!=='#'?`<a class="pay" href="${esc(payHref(b.pay))}" aria-label="Pay ${esc(b.name)}">Pay</a>`:''}</li>`;
+  const hasPay=b=>!editMode&&b.pay&&payHref(b.pay)!=='#';
+  const li=({b,s})=>`<li class="row ${editMode?'':s.cls}${hasPay(b)?' haspay':''}${confirmId===b.id?' confirm':''}">${editMode?`<button class="rm" data-rm="${b.id}" aria-label="Delete ${esc(b.name)}"><i></i></button>`:`<button class="chk" data-pay="${b.id}" aria-label="${s.paid?'Mark '+esc(b.name)+' unpaid':'Mark '+esc(b.name)+' paid'}" aria-pressed="${s.paid}"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>`}
+    <button class="body" data-edit="${b.id}"><div class="l1"><span class="nm">${esc(b.name)}</span><span class="amt"><span>${money(b.amount)}</span></span></div><div class="l2">${s.txt}${b.auto?'<span class="auto">Autopay</span>':''}</div><div class="l3">${[tab==='all'?catL(b.cat):'',b.freq&&b.freq!=='monthly'?fq(b).l:'',esc(b.note)].filter(Boolean).join(' · ')}</div></button>${confirmId===b.id?`<button class="rmgo" data-rmgo="${b.id}">Delete</button>`:''}${hasPay(b)?`<a class="pay" href="${esc(payHref(b.pay))}" aria-label="Pay ${esc(b.name)}">Pay</a>`:''}</li>`;
   let h=un.map(li).join('');
   if(pd.length)h+=`<li class="sec">Paid</li>`+(S.showPaid?pd.map(li).join(''):`<li class="l3" style="padding-bottom:10px">${pd.length} hidden</li>`);
-  if(!rows.length)h=`<li class="empty">${q?'No matches.':'No bills here yet.<br>Tap the pencil below to add one.'}</li>`;
+  if(!rows.length)h=`<li class="empty">${q?'No matches.':(editMode?'No bills here yet.<br>Tap + below to add one.':'No bills here yet.<br>Tap the pencil, then + to add one.')}</li>`;
   $('list').innerHTML=h;
   $('status').innerHTML=over.length?`<span style="color:var(--red);font-weight:600">${over.length} overdue</span><small>${un.length} unpaid</small>`:`${all.filter(r=>!r.s.paid).length} unpaid<small>Updated ${today.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small>`;
 }
@@ -319,8 +344,19 @@ document.addEventListener('click',e=>{if(e.target.id==='clear'){S.bills=[];S.sam
 $('list').onclick=e=>{
   const p=e.target.closest('[data-pay]');
   if(p){const b=S.bills.find(x=>x.id===p.dataset.pay),s=state(b);if(s.paid){delete b.paid[s.k];if(autoPaid(b,s.k))(b.unpaid=b.unpaid||{})[s.k]=true}else{b.paid[s.k]=true;if(b.unpaid)delete b.unpaid[s.k]}try{navigator.vibrate?.(10)}catch(e){}save();render();return}
+  const rm=e.target.closest('[data-rm]');if(rm){confirmId=confirmId===rm.dataset.rm?null:rm.dataset.rm;render();return}
+  const go=e.target.closest('[data-rmgo]');if(go){S.bills=S.bills.filter(b=>b.id!==go.dataset.rmgo);confirmId=null;save();render();return}
+  if(confirmId){confirmId=null;render();return}
   const ed=e.target.closest('[data-edit]');if(ed)openSheet(ed.dataset.edit);
 };
+/* edit mode: pencil becomes +, rows get delete buttons, Done (top right) leaves */
+let editMode=false,confirmId=null;
+function setEdit(on){
+  editMode=on;confirmId=null;document.body.classList.toggle('editing',on);
+  $('edit').hidden=on;$('add').hidden=!on;$('editdone').hidden=!on;$('gear').hidden=on;render();
+}
+$('edit').onclick=()=>setEdit(true);
+$('editdone').onclick=()=>setEdit(false);
 
 /* Pay: a web address opens the site (or the company's app if it supports links);
    anything else is treated as the name of a Shortcut, which can open any app */
@@ -335,20 +371,21 @@ function payHref(v){
 $('f-day').innerHTML=Array.from({length:31},(_,i)=>`<option value="${i+1}">${ord(i+1)}</option>`).join('');
 $('f-cat').innerHTML=CATS.slice(1).map(c=>`<option value="${c.k}">${c.l}</option>`).join('');
 let editing=null;
-function openSheet(id){
-  editing=id?S.bills.find(b=>b.id===id):null;const b=editing;
-  $('ftitle').textContent=b?'Edit Bill':'New Bill';$('save').textContent=b?'Done':'Add';
+function openSheet(id,keep){
+  editing=id?S.bills.find(b=>b.id===id):null;const b=editing;$('pop').hidden=true;
+  $('ftitle').textContent=b?'Edit Bill':'New Bill';
   $('f-name').value=b?b.name:'';$('f-amt').value=b?b.amount.toFixed(2):'';$('f-day').value=b?b.day:today.getDate();
-  $('f-freq').value=b?(b.freq||'monthly'):'monthly';$('f-date').value=b?iso(state(b).due):iso(today);freqRows();
-  $('f-cat').value=b?b.cat:(tab==='all'?'essentials':tab);$('f-note').value=b?b.note:'';$('f-pay').value=b?(b.pay||''):'';$('f-auto').checked=!!(b&&b.auto);testLink();
+  $('f-freq').value=b?(b.freq||'monthly'):(keep?.freq||'monthly');$('f-date').value=b?iso(state(b).due):iso(today);freqRows();
+  $('f-cat').value=b?b.cat:(keep?.cat||(tab==='all'?'essentials':tab));$('f-note').value=b?b.note:'';$('f-pay').value=b?(b.pay||''):'';$('f-auto').checked=!!(b&&b.auto);testLink();
   $('delgrp').hidden=!b;$('del').classList.remove('arm');$('del').textContent='Delete Bill';
-  $('sheet').hidden=false;document.body.style.overflow='hidden';if(!b)setTimeout(()=>$('f-name').focus(),300);
+  $('sheet').hidden=false;document.body.style.overflow='hidden';if(!b)setTimeout(()=>$('f-name').focus(),keep?50:300);if(keep)$('form').scrollTop=0;
 }
 function closeSheet(){$('sheet').hidden=true;document.body.style.overflow=''}
 $('cancel').onclick=closeSheet;
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
-$('form').onsubmit=e=>{
-  e.preventDefault();
+$('form').onsubmit=e=>{e.preventDefault();commit(false)};
+function commit(more){
+  $('pop').hidden=true;
   const name=$('f-name').value.trim(),amount=Math.round(parseFloat($('f-amt').value.replace(/[^0-9.]/g,''))*100)/100;
   if(!name){$('f-name').focus();return}
   if(!isFinite(amount)||amount<0){$('f-amt').value='';$('f-amt').focus();return}
@@ -366,8 +403,22 @@ $('form').onsubmit=e=>{
     Object.assign(editing,{name,amount,cat,note,pay,auto});
     if(!same)Object.assign(editing,{freq,day,anchor});
   }else S.bills.push({id:uid(),name,amount,day,cat,note,pay,auto,freq,anchor,paid:{}});
-  save();closeSheet();render();
-};
+  save();render();
+  if(more){openSheet(null,{cat,freq});toast('Saved '+name)}else closeSheet();
+}
+let toastT;
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,1600)}
+/* hold Save for a moment to get the menu */
+{
+  const sv=$('save');let t=null,fired=false;
+  const stop=()=>{clearTimeout(t);t=null;sv.classList.remove('hold')};
+  sv.addEventListener('pointerdown',()=>{fired=false;sv.classList.add('hold');t=setTimeout(()=>{fired=true;stop();$('pop').hidden=false;try{navigator.vibrate?.(15)}catch(e){}},600)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>sv.addEventListener(ev,stop));
+  sv.addEventListener('click',e=>{if(fired){e.preventDefault();fired=false}});
+  sv.addEventListener('contextmenu',e=>e.preventDefault());
+  $('pop').onclick=e=>{const m=e.target.closest('[data-m]');if(m)commit(m.dataset.m==='more')};
+  document.addEventListener('pointerdown',e=>{if(!$('pop').hidden&&!e.target.closest('#pop')&&e.target!==sv)$('pop').hidden=true});
+}
 function freqRows(){
   const f=$('f-freq').value,mo=f==='monthly';
   $('row-day').hidden=!mo;$('row-date').hidden=mo;
