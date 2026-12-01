@@ -174,7 +174,7 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 <nav class="bar pad">
   <button class="ib" id="paidtoggle" aria-label="Show or hide paid bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 10h9M9.5 14h5"/></svg></button>
   <div class="mid" id="status"></div>
-  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.19, connecting"><i></i><span>v0.19</span></span></div>
+  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.20, connecting"><i></i><span>v0.20</span></span></div>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
@@ -301,10 +301,16 @@ function monthSums(){
   }
   return{paid,left,over};
 }
-function state(b){
-  const x=inst(b),paid=isPaid(b,x.k),days=Math.round((x.due-today)/DAY);
+/* for Upcoming: skip past a payment that's already made and look at the next one */
+function nextInst(b){
+  let x=inst(b);
+  for(let i=0;i<3&&isPaid(b,x.k);i++){const d=x.next,n=idxBefore(b,new Date(d.getFullYear(),d.getMonth(),d.getDate()+1));x={k:iso(d),due:d,next:occ(b,n+1)}}
+  return x;
+}
+function state(b,x=inst(b)){
+  const paid=isPaid(b,x.k),days=Math.round((x.due-today)/DAY);
   let cls='',txt;
-  if(paid){cls='paid';txt=(!b.paid[x.k]?'Paid by autopay':'Paid')+(days>=0?' · due '+fmtD(x.due):' · next due '+fmtD(x.next))}
+  if(paid){cls='paid';txt=(!b.paid[x.k]?'Paid by autopay':'Paid')+(days>=0?' · due '+fmtD(x.due):' · next due '+fmtD(nextInst(b).due))}
   else if(days<0){cls='over';txt='Overdue · was due '+fmtD(x.due)}
   else if(days===0){cls='over';txt='Due today'}
   else if(days<=3){cls='soon';txt='Due in '+days+' day'+(days>1?'s':'')+' · '+fmtD(x.due)}
@@ -312,27 +318,31 @@ function state(b){
   return{...x,paid,days,cls,txt};
 }
 
-let tab='all',q='';
-try{tab=localStorage.getItem('bills-tab')||'all'}catch(e){}
+const WINDOW=40;/* Upcoming shows unpaid bills due within this many days (and anything overdue) */
+const TABS=[{k:'upcoming',l:'Upcoming Bills',c:'#007aff',i:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'},{k:'all',l:'All Bills',c:'#007aff',i:'<path d="M4 6h16M4 12h16M4 18h16"/>'}];
+let tab='upcoming',q='';
+try{const t=localStorage.getItem('bills-tab');if(t==='all'||t==='upcoming')tab=t}catch(e){}
+const soonish=r=>!r.s.paid&&r.s.days<=WINDOW;
 function render(){
   const all=S.bills.map(b=>({b,s:state(b)}));
+  const ahead=S.bills.map(b=>({b,s:state(b,nextInst(b))}));
   const {left,paid:paidAmt}=monthSums();
   const over=all.filter(r=>r.s.cls==='over'&&!r.s.paid);
   const mon=today.toLocaleDateString('en-US',{month:'long'});
   $('sum').innerHTML=`<b>${money(left)}</b> left to pay in ${mon} · ${money(paidAmt)} paid`;
-  $('tabs').innerHTML=CATS.map(c=>{const n=all.filter(r=>(c.k==='all'||r.b.cat===c.k)&&!r.s.paid).length;
+  $('tabs').innerHTML=TABS.map(c=>{const n=c.k==='upcoming'?ahead.filter(soonish).length:all.length;
     return `<button class="tab ${tab===c.k?'on':''}" role="tab" aria-selected="${tab===c.k}" data-t="${c.k}" style="--tc:${c.c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${c.i}</svg>${c.l}${n?`<span class="n">${n}</span>`:''}</button>`}).join('');
   $('demo').innerHTML=S.sample?`<div class="demo"><span>These are sample bills to show how it works.</span><button id="clear">Remove samples</button></div>`:'';
-  let rows=all.filter(r=>(tab==='all'||r.b.cat===tab)&&(!q||(r.b.name+' '+r.b.note).toLowerCase().includes(q)));
+  let rows=(tab==='all'?all:ahead.filter(soonish)).filter(r=>(!q||(r.b.name+' '+r.b.note).toLowerCase().includes(q)));
   rows.sort((a,b)=>a.s.due-b.s.due||a.b.name.localeCompare(b.b.name));
   const un=rows.filter(r=>!r.s.paid),pd=rows.filter(r=>r.s.paid);
   const catL=k=>CATS.find(c=>c.k===k)?.l||'Other';
   const hasPay=b=>!editMode&&b.pay&&payHref(b.pay)!=='#';
-  const li=({b,s})=>`<li class="row ${editMode?'':s.cls}${hasPay(b)?' haspay':''}${confirmId===b.id?' confirm':''}">${editMode?`<button class="rm" data-rm="${b.id}" aria-label="Delete ${esc(b.name)}"><i></i></button>`:`<button class="chk" data-pay="${b.id}" aria-label="${s.paid?'Mark '+esc(b.name)+' unpaid':'Mark '+esc(b.name)+' paid'}" aria-pressed="${s.paid}"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>`}
-    <button class="body" data-edit="${b.id}"><div class="l1"><span class="nm">${esc(b.name)}</span><span class="amt"><span>${money(b.amount)}</span></span></div><div class="l2">${s.txt}${b.auto?'<span class="auto">Autopay</span>':''}</div><div class="l3">${[tab==='all'?catL(b.cat):'',b.freq&&b.freq!=='monthly'?fq(b).l:'',esc(b.note)].filter(Boolean).join(' · ')}</div></button>${confirmId===b.id?`<button class="rmgo" data-rmgo="${b.id}">Delete</button>`:''}${hasPay(b)?`<a class="pay" href="${esc(payHref(b.pay))}" aria-label="Pay ${esc(b.name)}">Pay</a>`:''}</li>`;
+  const li=({b,s})=>`<li class="row ${editMode?'':s.cls}${hasPay(b)?' haspay':''}${confirmId===b.id?' confirm':''}">${editMode?`<button class="rm" data-rm="${b.id}" aria-label="Delete ${esc(b.name)}"><i></i></button>`:`<button class="chk" data-pay="${b.id}" data-k="${s.k}" aria-label="${s.paid?'Mark '+esc(b.name)+' unpaid':'Mark '+esc(b.name)+' paid'}" aria-pressed="${s.paid}"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>`}
+    <button class="body" data-edit="${b.id}"><div class="l1"><span class="nm">${esc(b.name)}</span><span class="amt"><span>${money(b.amount)}</span></span></div><div class="l2">${s.txt}${b.auto?'<span class="auto">Autopay</span>':''}</div><div class="l3">${[catL(b.cat),b.freq&&b.freq!=='monthly'?fq(b).l:'',esc(b.note)].filter(Boolean).join(' · ')}</div></button>${confirmId===b.id?`<button class="rmgo" data-rmgo="${b.id}">Delete</button>`:''}${hasPay(b)?`<a class="pay" href="${esc(payHref(b.pay))}" aria-label="Pay ${esc(b.name)}">Pay</a>`:''}</li>`;
   let h=un.map(li).join('');
   if(pd.length)h+=`<li class="sec">Paid</li>`+(S.showPaid?pd.map(li).join(''):`<li class="l3" style="padding-bottom:10px">${pd.length} hidden</li>`);
-  if(!rows.length)h=`<li class="empty">${q?'No matches.':(editMode?'No bills here yet.<br>Tap + below to add one.':'No bills here yet.<br>Tap the pencil, then + to add one.')}</li>`;
+  if(!rows.length)h=`<li class="empty">${q?'No matches.':(tab==='upcoming'&&S.bills.length?'Nothing due in the next '+WINDOW+' days.':editMode?'No bills here yet.<br>Tap + below to add one.':'No bills here yet.<br>Tap the pencil, then + to add one.')}</li>`;
   $('list').innerHTML=h;
   $('status').innerHTML=over.length?`<span style="color:var(--red);font-weight:600">${over.length} overdue</span><small>${un.length} unpaid</small>`:`${all.filter(r=>!r.s.paid).length} unpaid<small>Updated ${today.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small>`;
 }
@@ -343,7 +353,7 @@ $('paidtoggle').onclick=()=>{S.showPaid=!S.showPaid;save();render()};
 document.addEventListener('click',e=>{if(e.target.id==='clear'){S.bills=[];S.sample=false;save();render()}});
 $('list').onclick=e=>{
   const p=e.target.closest('[data-pay]');
-  if(p){const b=S.bills.find(x=>x.id===p.dataset.pay),s=state(b);if(s.paid){delete b.paid[s.k];if(autoPaid(b,s.k))(b.unpaid=b.unpaid||{})[s.k]=true}else{b.paid[s.k]=true;if(b.unpaid)delete b.unpaid[s.k]}try{navigator.vibrate?.(10)}catch(e){}save();render();return}
+  if(p){const b=S.bills.find(x=>x.id===p.dataset.pay),k=p.dataset.k,s={k,paid:isPaid(b,k)};if(s.paid){delete b.paid[s.k];if(autoPaid(b,s.k))(b.unpaid=b.unpaid||{})[s.k]=true}else{b.paid[s.k]=true;if(b.unpaid)delete b.unpaid[s.k]}try{navigator.vibrate?.(10)}catch(e){}save();render();return}
   const rm=e.target.closest('[data-rm]');if(rm){confirmId=confirmId===rm.dataset.rm?null:rm.dataset.rm;render();return}
   const go=e.target.closest('[data-rmgo]');if(go){S.bills=S.bills.filter(b=>b.id!==go.dataset.rmgo);confirmId=null;save();render();return}
   if(confirmId){confirmId=null;render();return}
@@ -376,7 +386,7 @@ function openSheet(id,keep){
   $('ftitle').textContent=b?'Edit Bill':'New Bill';
   $('f-name').value=b?b.name:'';$('f-amt').value=b?b.amount.toFixed(2):'';$('f-day').value=b?b.day:today.getDate();
   $('f-freq').value=b?(b.freq||'monthly'):(keep?.freq||'monthly');$('f-date').value=b?iso(state(b).due):iso(today);freqRows();
-  $('f-cat').value=b?b.cat:(keep?.cat||(tab==='all'?'essentials':tab));$('f-note').value=b?b.note:'';$('f-pay').value=b?(b.pay||''):'';$('f-auto').checked=!!(b&&b.auto);testLink();
+  $('f-cat').value=b?b.cat:(keep?.cat||'essentials');$('f-note').value=b?b.note:'';$('f-pay').value=b?(b.pay||''):'';$('f-auto').checked=!!(b&&b.auto);testLink();
   $('delgrp').hidden=!b;$('del').classList.remove('arm');$('del').textContent='Delete Bill';
   $('sheet').hidden=false;document.body.style.overflow='hidden';if(!b)setTimeout(()=>$('f-name').focus(),keep?50:300);if(keep)$('form').scrollTop=0;
 }
@@ -449,7 +459,7 @@ function renderStats(){
     <div class="trio"><div>Paid in ${mon}<b style="color:var(--green)">${money(paid)}</b></div><div>Left to pay<b>${money(left)}</b></div><div>Overdue<b style="color:${over?'var(--red)':'var(--ink)'}">${money(over)}</b></div></div>
     <div class="prog" aria-hidden="true"><i style="width:${paid/den*100}%;background:var(--green)"></i><i style="width:${over/den*100}%;background:var(--red)"></i></div></div>
   <p class="cap">By category · per month</p>
-  <div class="grp">${cats.length?cats.map(c=>`<button class="crow" data-go="${c.k}"><span class="cn"><i style="background:${c.c}"></i>${c.l}</span><span class="ct">${money(c.t)}</span><span class="cm">${c.n} bill${c.n===1?'':'s'} · ${pct(c.t)} of total · ${money(c.t*12)}/yr</span><span></span><span class="cb"><i style="width:${c.t/max*100}%;background:${c.c}"></i></span></button>`).join(''):'<div class="srow" style="color:var(--mute)">No bills yet</div>'}</div>
+  <div class="grp">${cats.length?cats.map(c=>`<div class="crow"><span class="cn"><i style="background:${c.c}"></i>${c.l}</span><span class="ct">${money(c.t)}</span><span class="cm">${c.n} bill${c.n===1?'':'s'} · ${pct(c.t)} of total · ${money(c.t*12)}/yr</span><span></span><span class="cb"><i style="width:${c.t/max*100}%;background:${c.c}"></i></span></div>`).join(''):'<div class="srow" style="color:var(--mute)">No bills yet</div>'}</div>
   ${big.length?`<p class="cap">Biggest bills</p><div class="grp">${big.map(b=>`<div class="srow"><span>${esc(b.name)}</span><span style="font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap">${money(b.amount)}${b.freq&&b.freq!=='monthly'?' · '+fq(b).l.toLowerCase():''}</span></div>`).join('')}</div>`:''}
   <p class="cap">Settings</p>
   <div class="grp">
@@ -464,7 +474,6 @@ const closeStats=()=>{$('stats').hidden=true;document.body.style.overflow=''};
 $('stdone').onclick=closeStats;
 $('stats').onclick=e=>{
   if(e.target.id==='stats')return closeStats();
-  const g=e.target.closest('[data-go]');if(g){tab=g.dataset.go;try{localStorage.setItem('bills-tab',tab)}catch(x){}closeStats();render();return}
   if(e.target.id==='st-sample'){S.bills=seed();S.sample=true;save();render();renderStats();return}
   if(e.target.id==='st-wipe'){const w=e.target;if(!w.classList.contains('arm')){w.classList.add('arm');w.textContent='Tap again to delete all '+S.bills.length+' bills';return}S.bills=[];S.sample=false;save();render();renderStats()}
 };
