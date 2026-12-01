@@ -61,6 +61,7 @@ ul{list-style:none;margin:0;padding:0}
 .pay:active{opacity:.7}
 .haspay .l2,.haspay .l3{padding-right:66px}
 .paid .pay{background:var(--fill);color:var(--blue)}
+.auto{display:inline-block;font-size:12px;font-weight:600;color:var(--green);border:1px solid var(--green);border-radius:5px;padding:0 5px;margin-left:6px;vertical-align:2px;line-height:17px}
 .l3{font-size:15px;color:var(--mute);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .over .nm,.over .amt,.over .l2{color:var(--red)}
 .soon .l2{color:var(--orange)}
@@ -146,7 +147,7 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 <nav class="bar pad">
   <button class="ib" id="paidtoggle" aria-label="Show or hide paid bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 10h9M9.5 14h5"/></svg></button>
   <div class="mid" id="status"></div>
-  <div class="addw"><button class="ib" id="add" aria-label="Add a bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><span id="ver">v0.11</span></div>
+  <div class="addw"><button class="ib" id="add" aria-label="Add a bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><span id="ver">v0.12</span></div>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
@@ -159,6 +160,7 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
       <div class="fld" id="row-day"><label for="f-day">Due day</label><select id="f-day"></select></div>
       <div class="fld" id="row-date" hidden><label for="f-date">Next due</label><input type="date" id="f-date"></div>
       <div class="fld"><label for="f-cat">Category</label><select id="f-cat"></select></div>
+      <label class="srow" for="f-auto">Autopay<input type="checkbox" class="switch" id="f-auto"></label>
     </div>
     <p class="foot" id="foot">Repeats every month on this day. In shorter months it's due on the last day.</p>
     <p class="cap">Notes</p>
@@ -291,7 +293,7 @@ function render(){
   const un=rows.filter(r=>!r.s.paid),pd=rows.filter(r=>r.s.paid);
   const catL=k=>CATS.find(c=>c.k===k)?.l||'Other';
   const li=({b,s})=>`<li class="row ${s.cls}${b.pay&&payHref(b.pay)!=='#'?' haspay':''}"><button class="chk" data-pay="${b.id}" aria-label="${s.paid?'Mark '+esc(b.name)+' unpaid':'Mark '+esc(b.name)+' paid'}" aria-pressed="${s.paid}"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>
-    <button class="body" data-edit="${b.id}"><div class="l1"><span class="nm">${esc(b.name)}</span><span class="amt"><span>${money(b.amount)}</span></span></div><div class="l2">${s.txt}</div><div class="l3">${[tab==='all'?catL(b.cat):'',b.freq&&b.freq!=='monthly'?fq(b).l:'',esc(b.note)].filter(Boolean).join(' · ')}</div></button>${b.pay&&payHref(b.pay)!=='#'?`<a class="pay" href="${esc(payHref(b.pay))}" aria-label="Pay ${esc(b.name)}">Pay</a>`:''}</li>`;
+    <button class="body" data-edit="${b.id}"><div class="l1"><span class="nm">${esc(b.name)}</span><span class="amt"><span>${money(b.amount)}</span></span></div><div class="l2">${s.txt}${b.auto?'<span class="auto">Autopay</span>':''}</div><div class="l3">${[tab==='all'?catL(b.cat):'',b.freq&&b.freq!=='monthly'?fq(b).l:'',esc(b.note)].filter(Boolean).join(' · ')}</div></button>${b.pay&&payHref(b.pay)!=='#'?`<a class="pay" href="${esc(payHref(b.pay))}" aria-label="Pay ${esc(b.name)}">Pay</a>`:''}</li>`;
   let h=un.map(li).join('');
   if(pd.length)h+=`<li class="sec">Paid</li>`+(S.showPaid?pd.map(li).join(''):`<li class="l3" style="padding-bottom:10px">${pd.length} hidden</li>`);
   if(!rows.length)h=`<li class="empty">${q?'No matches.':'No bills here yet.<br>Tap the pencil below to add one.'}</li>`;
@@ -327,7 +329,7 @@ function openSheet(id){
   $('ftitle').textContent=b?'Edit Bill':'New Bill';$('save').textContent=b?'Done':'Add';
   $('f-name').value=b?b.name:'';$('f-amt').value=b?b.amount.toFixed(2):'';$('f-day').value=b?b.day:today.getDate();
   $('f-freq').value=b?(b.freq||'monthly'):'monthly';$('f-date').value=b?iso(state(b).due):iso(today);freqRows();
-  $('f-cat').value=b?b.cat:(tab==='all'?'essentials':tab);$('f-note').value=b?b.note:'';$('f-pay').value=b?(b.pay||''):'';
+  $('f-cat').value=b?b.cat:(tab==='all'?'essentials':tab);$('f-note').value=b?b.note:'';$('f-pay').value=b?(b.pay||''):'';$('f-auto').checked=!!(b&&b.auto);
   $('delgrp').hidden=!b;$('del').classList.remove('arm');$('del').textContent='Delete Bill';
   $('sheet').hidden=false;document.body.style.overflow='hidden';if(!b)setTimeout(()=>$('f-name').focus(),300);
 }
@@ -339,7 +341,7 @@ $('form').onsubmit=e=>{
   const name=$('f-name').value.trim(),amount=Math.round(parseFloat($('f-amt').value.replace(/[^0-9.]/g,''))*100)/100;
   if(!name){$('f-name').focus();return}
   if(!isFinite(amount)||amount<0){$('f-amt').value='';$('f-amt').focus();return}
-  const cat=$('f-cat').value,note=$('f-note').value.trim(),freq=$('f-freq').value,pay=$('f-pay').value.trim();
+  const cat=$('f-cat').value,note=$('f-note').value.trim(),freq=$('f-freq').value,pay=$('f-pay').value.trim(),auto=$('f-auto').checked;
   let day,anchor;
   if(freq==='monthly'){
     day=+$('f-day').value;const y=today.getFullYear(),m=today.getMonth(),d=new Date(y,m,Math.min(day,daysIn(y,m)));
@@ -350,9 +352,9 @@ $('form').onsubmit=e=>{
   }
   if(editing){
     const same=(editing.freq||'monthly')===freq&&(freq==='monthly'?editing.day===day:iso(state(editing).due)===anchor);
-    Object.assign(editing,{name,amount,cat,note,pay});
+    Object.assign(editing,{name,amount,cat,note,pay,auto});
     if(!same)Object.assign(editing,{freq,day,anchor});
-  }else S.bills.push({id:uid(),name,amount,day,cat,note,pay,freq,anchor,paid:{}});
+  }else S.bills.push({id:uid(),name,amount,day,cat,note,pay,auto,freq,anchor,paid:{}});
   save();closeSheet();render();
 };
 function freqRows(){
