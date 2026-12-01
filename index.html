@@ -80,7 +80,7 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 .bar{padding-bottom:calc(2px + env(safe-area-inset-bottom,0px))}
 .addw{display:flex;flex-direction:column;align-items:center}
 .addw .ib{height:36px}
-#ver{font-size:10px;line-height:1;margin-top:-2px;color:var(--mute);color:color-mix(in srgb,var(--ink) 30%,transparent);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:4px;background:none;border:0;padding:0}
+#ver{font-size:10px;line-height:1;margin-top:-2px;color:var(--mute);color:color-mix(in srgb,var(--ink) 30%,transparent);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:4px;pointer-events:none;user-select:none;-webkit-user-select:none}
 #ver i{width:6px;height:6px;border-radius:50%;background:var(--lc,#ffcc00)}
 #ver[data-s=checking] i{--lc:#ffcc00;animation:pulse 1s ease-in-out infinite}
 #ver[data-s=offline] i{--lc:#ff3b30}
@@ -155,7 +155,7 @@ main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 <nav class="bar pad">
   <button class="ib" id="paidtoggle" aria-label="Show or hide paid bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 10h9M9.5 14h5"/></svg></button>
   <div class="mid" id="status"></div>
-  <div class="addw"><button class="ib" id="add" aria-label="Add a bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button type="button" id="ver" data-s="checking" aria-label="Version 0.16, connecting"><i></i><span>v0.16</span></button></div>
+  <div class="addw"><button class="ib" id="add" aria-label="Add a bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.17, connecting"><i></i><span>v0.17</span></span></div>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
@@ -439,11 +439,10 @@ render();
       const r=await fetch('index.html?check='+Date.now(),{cache:'no-store',signal:ctl.signal});clearTimeout(t);
       const live=((await r.text()).match(/id="ver"[^>]*><i><\/i><span>(v[\d.]+)</)||[])[1];
       newer=!!live&&live!==mine;
-      set('ok',newer?'connected, tap to load '+live:'up to date');
+      set('ok',newer?'connected, newer version '+live+' loads next time':'up to date');
     }catch(e){set('offline','not connected')}
     clearTimeout(slow);busy=false;
   }
-  el.onclick=()=>{if(newer)location.reload();else check()};
   addEventListener('online',check);addEventListener('offline',()=>set('offline','offline'));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
   check();
