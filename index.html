@@ -104,6 +104,9 @@ body.inc{background:var(--group)}
 .seg button{min-height:34px;border-radius:8px;font-size:15px;font-weight:600;color:var(--ink);box-shadow:inset 0 0 0 1px light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1))}
 .seg button[aria-pressed=true]{background:light-dark(#ffffff,#636366);box-shadow:0 1px 4px rgba(0,0,0,.18)}
 .seg button:disabled{color:var(--mute);opacity:.6}
+.genrow{display:flex;gap:12px;align-items:flex-start;margin:-8px 4px 18px;font-size:16px;cursor:pointer}
+.genrow input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--blue);flex:none}
+.genrow small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .calc{background:var(--cell);border-radius:10px;margin:0 16px 22px;padding:14px 16px}
 .calc .k{font-size:13px;color:var(--mute)}
 .calc .v{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -213,13 +216,14 @@ body.inc{background:var(--group)}
 <nav class="bar pad">
   <button class="ib" id="paidtoggle" aria-label="Show or hide paid bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 10h9M9.5 14h5"/></svg></button>
   <div class="mid" id="status"></div>
-  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.29, connecting"><i></i><span>v0.29</span></span></div>
+  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.30, connecting"><i></i><span>v0.30</span></span></div>
 </nav>
 
 <section id="incomePage" class="pad" hidden>
   <div class="hd"><h1>Income</h1></div>
   <p class="sum" id="isum"></p>
   <div class="seg" id="i-view" role="group" aria-label="Show amounts" style="margin:0 0 18px"><button type="button" data-v="gross">Before taxes</button><button type="button" data-v="net">After taxes</button></div>
+  <label class="genrow" id="i-genrow" hidden><input type="checkbox" id="i-gen"><span>Generic tax deduction<small>A rough after-tax estimate for a single filer in North Carolina: federal standard deduction and brackets, NC 3.99% flat tax, Social Security and Medicare.</small></span></label>
   <p class="cap">Your pay</p>
   <div class="grp">
     <button type="button" class="fld rowbtn" id="i-payrow"><span>Base pay</span><span class="v" id="i-payv">Add</span></button>
@@ -602,7 +606,22 @@ const minYear=I=>(I.rate||0)*40*52;
 const avgCheck=I=>{const r=recentStubs(I);return r.length?r.reduce((a,x)=>a+x.a,0)/r.length:0};
 const useAvg=I=>I.basis!=='minimum'&&recentStubs(I).length>0;
 /* after taxes, per paycheck: from paystub take-home amounts (or the salary take-home box); null if unknown */
+/* generic estimate, 2026 rules, single filer in North Carolina */
+const TAX={std:16100,brackets:[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]],ncStd:12750,ncRate:.0399,ssBase:184500};
+function taxEstimate(yr){
+  let fed=0,lo=0,ti=Math.max(0,yr-TAX.std);
+  for(const [hi,r] of TAX.brackets){if(ti>lo)fed+=(Math.min(ti,hi)-lo)*r;lo=hi}
+  const nc=Math.max(0,yr-TAX.ncStd)*TAX.ncRate,ss=Math.min(yr,TAX.ssBase)*.062,med=yr*.0145+Math.max(0,yr-200000)*.009;
+  return{fed,nc,ss,med,total:fed+nc+ss+med};
+}
+const netSource=I=>realNet(I)?'real':I.generic&&annualOf(I)?'generic':null;
 function netCheck(I){
+  if(realNet(I))return realNet(I);
+  if(!I.generic)return null;
+  const yr=annualOf(I);if(!yr)return null;
+  return (yr-taxEstimate(yr).total)/PAY[I.freq||S.income.freq].n;
+}
+function realNet(I){
   const n=PAY[I.freq||S.income.freq].n,gross=annualOf(I)/n;
   if(I.type!=='hourly')return I.takehome||null;
   const r=recentStubs(I).filter(x=>x.n);if(!r.length)return null;
@@ -626,10 +645,10 @@ function renderIncome(){
   const I=S.income,f=PAY[I.freq],yr=annualOf(I),nc=netCheck(I);
   const view=I.view==='net'&&nc?'net':'gross',per=view==='net'?nc:yr/f.n,tx=view==='net'?'after taxes':'before taxes';
   document.querySelectorAll('[data-v]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===view);b.disabled=b.dataset.v==='net'&&!nc});
-  $('i-view').hidden=!yr;
+  $('i-view').hidden=!yr;$('i-genrow').hidden=!yr||!!realNet(I);$('i-gen').checked=!!I.generic;
   $('i-freq').value=I.freq;$('i-last').value=I.last||'';
   $('i-payv').textContent=!yr?'Add':I.type==='hourly'?(I.rate?money(I.rate)+'/hr · ':'Hourly · ')+(useAvg(I)?'average':'minimum'):money(yr).replace('.00','')+'/yr';
-  $('ifoot').textContent=yr?money(per)+' per paycheck '+tx+', paid '+f.l+'.'+(nc?'':' Add take-home pay in Base pay to see after-tax amounts.'):'Add your hourly rate or yearly salary, before taxes.';
+  $('ifoot').textContent=yr?money(per)+' per paycheck '+tx+', paid '+f.l+'.'+(nc?'':' Add take-home pay in Base pay, or check Generic tax deduction, to see after-tax amounts.'):'Add your hourly rate or yearly salary, before taxes.';
   if(!yr||!I.last){$('isum').textContent="Fill in your pay to see your paydays and what's left after bills.";$('iout').innerHTML='';return}
   const y=today.getFullYear(),m=today.getMonth(),mon=today.toLocaleDateString('en-US',{month:'long'});
   const inMonth=paydays(new Date(y,m,1),10).filter(d=>d.getMonth()===m&&d.getFullYear()===y);
@@ -643,7 +662,14 @@ function renderIncome(){
     <div class="srow"><span>Bills</span><span class="ival">− ${money(billsM)}</span></div>
     <div class="srow"><span style="font-weight:600">Left over</span><span class="ival big2 ${net<0?'neg':'pos'}">${net<0?'−':''}${money(Math.abs(net))}</span></div>
   </div>
-  <p class="foot">${view==='net'?'After taxes and deductions'+(I.type==='hourly'?', based on your paystubs.':', based on your take-home pay.'):"Before taxes and deductions, so what's really left over will be lower."}</p>
+  <p class="foot">${view==='net'?(netSource(I)==='generic'?'After taxes, using the generic tax deduction. This is a rough estimate; your real take-home may differ.':'After taxes and deductions'+(I.type==='hourly'?', based on your paystubs.':', based on your take-home pay.')):"Before taxes and deductions, so what's really left over will be lower."}</p>
+  ${view==='net'&&netSource(I)==='generic'?(()=>{const t=taxEstimate(yr),q=v=>money(v/f.n);return `<p class="cap">Estimated taxes per paycheck</p><div class="grp">
+    <div class="srow"><span>Federal income tax</span><span class="ival">${q(t.fed)}</span></div>
+    <div class="srow"><span>North Carolina tax</span><span class="ival">${q(t.nc)}</span></div>
+    <div class="srow"><span>Social Security</span><span class="ival">${q(t.ss)}</span></div>
+    <div class="srow"><span>Medicare</span><span class="ival">${q(t.med)}</span></div>
+    <div class="srow"><span style="font-weight:600">Total</span><span class="ival" style="font-weight:600">${q(t.total)} · ${Math.round(t.total/yr*100)}%</span></div></div>
+    <p class="foot">Single filer, 2026 federal standard deduction (${money(TAX.std).replace('.00','')}) and brackets, NC flat 3.99% after its ${money(TAX.ncStd).replace('.00','')} standard deduction. Doesn't include health insurance, retirement or other deductions from your paycheck.</p>`})():''}
   <p class="cap">Next paydays</p>
   <div class="grp">${next.map((d,i)=>`<div class="srow"><span>${fmtD(d)}${i===0?'<span class="auto">Next</span>':''}</span><span class="ival" style="color:var(--mute)">${money(per)}</span></div>`).join('')}</div>`;
 }
@@ -695,6 +721,7 @@ $('payform').onsubmit=e=>{e.preventDefault();const d=payCalc();
   if(d.type==='salary'&&!d.salary){$('p-annual').focus();return}
   Object.assign(S.income,d);save();closePay();renderIncome()};
 $('i-freq').onchange=e=>{S.income.freq=e.target.value;save();renderIncome()};
+$('i-gen').onchange=e=>{S.income.generic=e.target.checked;if(e.target.checked)S.income.view='net';save();renderIncome()};
 $('i-view').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&!b.disabled){S.income.view=b.dataset.v;save();renderIncome()}};
 $('i-last').onchange=e=>{S.income.last=e.target.value;save();renderIncome()};
 let page='bills';try{if(localStorage.getItem('bills-page')==='income')page='income'}catch(e){}
