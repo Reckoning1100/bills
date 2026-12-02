@@ -213,7 +213,7 @@ body.inc{background:var(--group)}
 <nav class="bar pad">
   <button class="ib" id="paidtoggle" aria-label="Show or hide paid bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 10h9M9.5 14h5"/></svg></button>
   <div class="mid" id="status"></div>
-  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.28, connecting"><i></i><span>v0.28</span></span></div>
+  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.29, connecting"><i></i><span>v0.29</span></span></div>
 </nav>
 
 <section id="incomePage" class="pad" hidden>
@@ -236,21 +236,21 @@ body.inc{background:var(--group)}
     <p class="cap">How are you paid?</p>
     <div class="seg" id="p-type" role="group" aria-label="Pay type"><button type="button" data-pt="hourly">Hourly</button><button type="button" data-pt="salary">Salary</button></div>
     <div class="grp" id="p-hourly">
-      <div class="fld"><label for="p-rate">Hourly rate</label><input id="p-rate" inputmode="decimal" placeholder="$0.00 an hour"></div>
+      <div class="fld"><label for="p-rate">Hourly rate</label><input id="p-rate" inputmode="numeric" class="money" autocomplete="off" placeholder="$0.00 an hour"></div>
     </div>
     <div class="calc" id="p-calc"></div>
     <div id="p-stubs-wrap">
       <p class="cap">Paystubs from the last 12 months</p>
       <div class="grp"><div id="p-stubs"></div>
-        <div class="addstub"><input type="date" id="p-sd" aria-label="Paystub date"><input id="p-sa" inputmode="decimal" placeholder="Before taxes $" aria-label="Gross pay on the paystub"><input id="p-sn" inputmode="decimal" placeholder="Take-home $" aria-label="Take-home pay on the paystub"><button type="button" id="p-sadd">Add</button></div>
+        <div class="addstub"><input type="date" id="p-sd" aria-label="Paystub date"><input id="p-sa" inputmode="numeric" class="money" autocomplete="off" placeholder="Before taxes $" aria-label="Gross pay on the paystub"><input id="p-sn" inputmode="numeric" class="money" autocomplete="off" placeholder="Take-home $" aria-label="Take-home pay on the paystub"><button type="button" id="p-sadd">Add</button></div>
       </div>
       <p class="foot">Enter the pay before taxes (gross) from each paystub, and the take-home (net) amount if you want after-tax figures. Hours change week to week, so this gives your real average.</p>
       <p class="cap">Budget with</p>
       <div class="seg" id="p-basis" role="group" aria-label="Budget with"><button type="button" data-b="average">Average</button><button type="button" data-b="minimum">Minimum</button></div>
     </div>
     <div class="grp" id="p-salary" hidden>
-      <div class="fld"><label for="p-annual">Yearly salary</label><input id="p-annual" inputmode="decimal" placeholder="$0 a year"></div>
-      <div class="fld"><label for="p-take">Take-home pay</label><input id="p-take" inputmode="decimal" placeholder="$ per check (optional)"></div>
+      <div class="fld"><label for="p-annual">Yearly salary</label><input id="p-annual" inputmode="numeric" class="money" autocomplete="off" placeholder="$0.00 a year"></div>
+      <div class="fld"><label for="p-take">Take-home pay</label><input id="p-take" inputmode="numeric" class="money" autocomplete="off" placeholder="$ per check (optional)"></div>
     </div>
   </form>
 </div>
@@ -270,7 +270,7 @@ body.inc{background:var(--group)}
       <div class="toast" id="toast" hidden></div></div>
     <div class="grp">
       <div class="fld"><label for="f-name">Name</label><input id="f-name" placeholder="e.g. Rent" maxlength="40" required></div>
-      <div class="fld"><label for="f-amt">Amount</label><input id="f-amt" inputmode="decimal" placeholder="$0.00" required></div>
+      <div class="fld"><label for="f-amt">Amount</label><input id="f-amt" inputmode="numeric" class="money" autocomplete="off" placeholder="$0.00" required></div>
       <div class="fld"><label for="f-freq">Repeats</label><select id="f-freq"><option value="monthly">Monthly</option><option value="biweekly">Every 2 weeks</option><option value="quarterly">Quarterly</option><option value="semiannual">Every 6 months</option><option value="yearly">Yearly</option></select></div>
       <div class="fld" id="row-day"><label for="f-day">Due day</label><select id="f-day"></select></div>
       <div class="fld" id="row-date" hidden><label for="f-date">Next due</label><input type="date" id="f-date"></div>
@@ -458,6 +458,28 @@ function setEdit(on){
 $('edit').onclick=()=>setEdit(true);
 $('editdone').onclick=()=>setEdit(false);
 
+/* money boxes work like a cash register: type 2250 and it shows $22.50 */
+function setMoney(el,v){el.value=v?money(v):''}
+document.addEventListener('input',e=>{
+  const el=e.target;if(!el.classList||!el.classList.contains('money'))return;
+  const digits=el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,10);
+  el.value=digits?money(+digits/100):'';
+  try{el.setSelectionRange(el.value.length,el.value.length)}catch(x){}
+},true);
+document.addEventListener('focusin',e=>{const el=e.target;if(el.classList&&el.classList.contains('money'))setTimeout(()=>{try{el.setSelectionRange(el.value.length,el.value.length)}catch(x){}},0)});
+/* handle each keystroke ourselves so digits always add on the right, wherever the cursor is */
+document.addEventListener('beforeinput',e=>{
+  const el=e.target;if(!el.classList||!el.classList.contains('money'))return;
+  const all=el.value&&el.selectionStart===0&&el.selectionEnd===el.value.length;
+  let d=all?'':el.value.replace(/\D/g,'').replace(/^0+/,'');const t=e.inputType||'';
+  if(t.startsWith('insert'))d+=(e.data||'').replace(/\D/g,'');
+  else if(t.startsWith('delete'))d=all?'':d.slice(0,-1);
+  else return;
+  e.preventDefault();d=d.replace(/^0+/,'').slice(0,10);
+  el.value=d?money(+d/100):'';try{el.setSelectionRange(el.value.length,el.value.length)}catch(x){}
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+},true);
+
 /* Pay: a web address opens the site (or the company's app if it supports links);
    anything else is treated as the name of a Shortcut, which can open any app */
 function payHref(v){
@@ -474,7 +496,7 @@ let editing=null;
 function openSheet(id,keep){
   editing=id?S.bills.find(b=>b.id===id):null;const b=editing;$('pop').hidden=true;
   $('ftitle').textContent=b?'Edit Bill':'New Bill';
-  $('f-name').value=b?b.name:'';$('f-amt').value=b?b.amount.toFixed(2):'';$('f-day').value=b?b.day:today.getDate();
+  $('f-name').value=b?b.name:'';setMoney($('f-amt'),b?b.amount:0);$('f-day').value=b?b.day:today.getDate();
   $('f-freq').value=b?(b.freq||'monthly'):(keep?.freq||'monthly');$('f-date').value=b?iso(state(b).due):iso(today);freqRows();
   $('f-cat').value=b?b.cat:(keep?.cat||'essentials');$('f-note').value=b?b.note:'';$('f-pay').value=b?(b.pay||''):'';$('f-auto').checked=!!(b&&b.auto);testLink();
   $('delgrp').hidden=!b;$('del').classList.remove('arm');$('del').textContent='Delete Bill';
@@ -528,7 +550,6 @@ function freqRows(){
 $('f-freq').onchange=freqRows;
 function testLink(){const v=$('f-pay').value.trim(),h=v?payHref(v):'#';$('f-test').href=h;$('f-test').setAttribute('aria-disabled',h==='#')}
 $('f-pay').oninput=testLink;
-$('f-amt').onblur=e=>{const v=parseFloat(e.target.value.replace(/[^0-9.]/g,''));if(isFinite(v))e.target.value=v.toFixed(2)};
 $('del').onclick=e=>{const d=e.currentTarget;if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent='Tap again to delete';return}S.bills=S.bills.filter(b=>b!==editing);save();closeSheet();render()};
 $('add').onclick=()=>openSheet(null);
 
@@ -651,7 +672,7 @@ function payCalc(){
 }
 $('i-payrow').onclick=()=>{
   const I=S.income;ptype=I.type||'salary';pbasis=I.basis||'average';pstubs=(I.stubs||[]).map(x=>({...x}));
-  $('p-rate').value=I.rate?I.rate.toFixed(2):'';$('p-annual').value=I.salary?money(I.salary).replace('.00',''):'';$('p-take').value=I.takehome?I.takehome.toFixed(2):'';$('p-sd').value=I.last||iso(today);$('p-sa').value='';$('p-sn').value='';
+  setMoney($('p-rate'),I.rate);setMoney($('p-annual'),I.salary);setMoney($('p-take'),I.takehome);$('p-sd').value=I.last||iso(today);$('p-sa').value='';$('p-sn').value='';
   payCalc();$('paysheet').hidden=false;document.body.style.overflow='hidden';
 };
 const closePay=()=>{$('paysheet').hidden=true;document.body.style.overflow=''};
