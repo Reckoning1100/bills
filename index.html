@@ -90,6 +90,17 @@ body.inc{background:var(--group)}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--fill);border-radius:9px;padding:2px;margin:0 16px 22px}
 .seg button{min-height:34px;border-radius:7px;font-size:15px;font-weight:600;color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--cell);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.stub{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;min-height:46px;padding-left:16px;border-bottom:.5px solid var(--sep);font-size:17px}
+.stub.old{color:var(--mute)}
+.stub .a{font-variant-numeric:tabular-nums;white-space:nowrap}
+.stub .x{width:44px;height:44px;display:grid;place-items:center;color:var(--red);font-size:22px}
+.addstub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,110px) auto;gap:8px;align-items:center;padding:8px 12px 8px 16px}
+.addstub input{border:1px solid var(--sep);border-radius:8px;background:var(--bg);font:inherit;font-size:16px;color:var(--ink);min-height:40px;padding:0 8px;width:100%}
+.addstub button{color:#fff;background:var(--blue);border-radius:8px;min-height:40px;padding:0 14px;font-weight:600;font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.two div{background:var(--group);border-radius:8px;padding:10px}
+.two b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.two .on{outline:2px solid var(--blue)}
 .calc{background:var(--cell);border-radius:10px;margin:0 16px 22px;padding:14px 16px}
 .calc .k{font-size:13px;color:var(--mute)}
 .calc .v{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -199,7 +210,7 @@ body.inc{background:var(--group)}
 <nav class="bar pad">
   <button class="ib" id="paidtoggle" aria-label="Show or hide paid bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 10h9M9.5 14h5"/></svg></button>
   <div class="mid" id="status"></div>
-  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.25, connecting"><i></i><span>v0.25</span></span></div>
+  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.26, connecting"><i></i><span>v0.26</span></span></div>
 </nav>
 
 <section id="incomePage" class="pad" hidden>
@@ -216,18 +227,26 @@ body.inc{background:var(--group)}
 </section>
 
 <div class="sheet" id="paysheet" hidden>
-  <form class="panel" id="payform" autocomplete="off">
+  <form class="panel" id="payform" autocomplete="off" style="padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))">
     <div class="nav"><button type="button" id="p-cancel">Cancel</button><h2>Base Pay</h2><button type="submit" class="r">Save</button></div>
     <p class="cap">How are you paid?</p>
-    <div class="seg" role="group" aria-label="Pay type"><button type="button" data-pt="hourly">Hourly</button><button type="button" data-pt="salary">Salary</button></div>
+    <div class="seg" id="p-type" role="group" aria-label="Pay type"><button type="button" data-pt="hourly">Hourly</button><button type="button" data-pt="salary">Salary</button></div>
     <div class="grp" id="p-hourly">
       <div class="fld"><label for="p-rate">Hourly rate</label><input id="p-rate" inputmode="decimal" placeholder="$0.00 an hour"></div>
-      <div class="fld"><label for="p-hours">Hours a week</label><input id="p-hours" inputmode="decimal" placeholder="40"></div>
+    </div>
+    <div class="calc" id="p-calc"></div>
+    <div id="p-stubs-wrap">
+      <p class="cap">Paystubs from the last 12 months</p>
+      <div class="grp"><div id="p-stubs"></div>
+        <div class="addstub"><input type="date" id="p-sd" aria-label="Paystub date"><input id="p-sa" inputmode="decimal" placeholder="Gross $" aria-label="Gross pay on the paystub"><button type="button" id="p-sadd">Add</button></div>
+      </div>
+      <p class="foot">Enter the gross pay (before taxes) from each paystub. Hours change week to week, so this gives your real average.</p>
+      <p class="cap">Budget with</p>
+      <div class="seg" id="p-basis" role="group" aria-label="Budget with"><button type="button" data-b="average">Average</button><button type="button" data-b="minimum">Minimum</button></div>
     </div>
     <div class="grp" id="p-salary" hidden>
       <div class="fld"><label for="p-annual">Yearly salary</label><input id="p-annual" inputmode="decimal" placeholder="$0 a year"></div>
     </div>
-    <div class="calc" id="p-calc"></div>
   </form>
 </div>
 
@@ -550,7 +569,13 @@ const PAY={weekly:{l:'every week',n:52,d:7},biweekly:{l:'every 2 weeks',n:26,d:1
 S.income=S.income||{salary:0,freq:'biweekly',last:''};
 if(!S.income.type)S.income.type='salary';
 /* yearly pay before taxes, from hourly rate x hours x 52 weeks, or the salary */
-const annualOf=I=>I.type==='hourly'?(I.rate||0)*(I.hours||0)*52:(I.salary||0);
+/* hourly: minimum = rate x 40 hrs x 52 weeks; average = mean paystub (last 12 months) x paychecks a year */
+const yearAgo=()=>new Date(today.getFullYear()-1,today.getMonth(),today.getDate());
+const recentStubs=I=>(I.stubs||[]).filter(x=>fromIso(x.d)>yearAgo()&&fromIso(x.d)<=today);
+const minYear=I=>(I.rate||0)*40*52;
+const avgCheck=I=>{const r=recentStubs(I);return r.length?r.reduce((a,x)=>a+x.a,0)/r.length:0};
+const useAvg=I=>I.basis!=='minimum'&&recentStubs(I).length>0;
+const annualOf=I=>I.type==='hourly'?(useAvg(I)?avgCheck(I)*PAY[I.freq||S.income.freq].n:minYear(I)):(I.salary||0);
 /* the next `count` paydays on or after `from` */
 function paydays(from,count){
   const I=S.income,f=PAY[I.freq],out=[];if(!I.last)return out;
@@ -567,7 +592,7 @@ function paydays(from,count){
 function renderIncome(){
   const I=S.income,f=PAY[I.freq],yr=annualOf(I),per=yr/f.n;
   $('i-freq').value=I.freq;$('i-last').value=I.last||'';
-  $('i-payv').textContent=!yr?'Add':I.type==='hourly'?money(I.rate)+'/hr · '+I.hours+' hrs/wk':money(yr).replace('.00','')+'/yr';
+  $('i-payv').textContent=!yr?'Add':I.type==='hourly'?(I.rate?money(I.rate)+'/hr · ':'Hourly · ')+(useAvg(I)?'average':'minimum'):money(yr).replace('.00','')+'/yr';
   $('ifoot').textContent=yr?money(per)+' per paycheck before taxes, paid '+f.l+'.':'Add your hourly rate or yearly salary, before taxes.';
   if(!yr||!I.last){$('isum').textContent="Fill in your pay to see your paydays and what's left after bills.";$('iout').innerHTML='';return}
   const y=today.getFullYear(),m=today.getMonth(),mon=today.toLocaleDateString('en-US',{month:'long'});
@@ -587,27 +612,48 @@ function renderIncome(){
   <div class="grp">${next.map((d,i)=>`<div class="srow"><span>${fmtD(d)}${i===0?'<span class="auto">Next</span>':''}</span><span class="ival" style="color:var(--mute)">${money(per)}</span></div>`).join('')}</div>`;
 }
 /* base pay sheet */
-let ptype='salary';
+let ptype='salary',pbasis='average',pstubs=[];
 const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.]/g,''));return isFinite(n)?n:0};
 function payCalc(){
-  const d={type:ptype,rate:num($('p-rate').value),hours:num($('p-hours').value)||40,salary:num($('p-annual').value)},yr=annualOf(d);
-  $('p-hourly').hidden=ptype!=='hourly';$('p-salary').hidden=ptype!=='salary';
+  const n=PAY[S.income.freq].n;
+  const d={type:ptype,rate:num($('p-rate').value),salary:num($('p-annual').value),basis:pbasis,stubs:pstubs.slice(),freq:S.income.freq},yr=annualOf(d);
+  $('p-hourly').hidden=ptype!=='hourly';$('p-salary').hidden=ptype!=='salary';$('p-stubs-wrap').hidden=ptype!=='hourly';
   document.querySelectorAll('[data-pt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pt===ptype));
+  document.querySelectorAll('[data-b]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===pbasis));
+  const ya=yearAgo(),sorted=pstubs.map((x,i)=>({...x,i})).sort((a,b)=>b.d.localeCompare(a.d));
+  $('p-stubs').innerHTML=sorted.map(x=>`<div class="stub ${fromIso(x.d)<=ya?'old':''}"><span>${fmtD(fromIso(x.d))}${fromIso(x.d)<=ya?' · not counted':''}</span><span class="a">${money(x.a)}</span><button type="button" class="x" data-del="${x.i}" aria-label="Remove paystub">×</button></div>`).join('');
+  if(ptype==='hourly'){
+    const rc=recentStubs(d),avg=avgCheck(d),mn=minYear(d);
+    $('p-calc').innerHTML=`<div class="k">Per paycheck, before taxes</div>
+      <div class="two"><div class="${useAvg(d)?'on':''}">Average<b>${rc.length?money(avg):'—'}</b><span class="s">${rc.length?'from '+rc.length+' paystub'+(rc.length>1?'s':'')+' · '+money(avg*n).replace('.00','')+'/yr':'add paystubs'}</span></div>
+      <div class="${useAvg(d)?'':'on'}">Minimum<b>${d.rate?money(mn/n):'—'}</b><span class="s">${d.rate?'40 hrs/wk · '+money(mn).replace('.00','')+'/yr':'enter your rate'}</span></div></div>
+      ${rc.length&&d.rate?`<div class="s" style="margin-top:10px">${avg>=mn/n?'You average '+money(avg-mn/n)+' more per paycheck than the minimum.':'Your average is '+money(mn/n-avg)+' below 40 hours a week.'}</div>`:''}`;
+    return d;
+  }
   $('p-calc').innerHTML=yr?`<div class="k">That's about</div><div class="v">${money(yr)} a year</div><div class="s">${money(yr/12)} a month · ${money(yr/PAY[S.income.freq].n)} per paycheck, before taxes</div>`:'<div class="s">Enter your pay to see it by year, month and paycheck.</div>';
   return d;
 }
 $('i-payrow').onclick=()=>{
-  const I=S.income;ptype=I.type||'salary';
-  $('p-rate').value=I.rate?I.rate.toFixed(2):'';$('p-hours').value=I.hours||'';$('p-annual').value=I.salary?money(I.salary).replace('.00',''):'';
+  const I=S.income;ptype=I.type||'salary';pbasis=I.basis||'average';pstubs=(I.stubs||[]).map(x=>({...x}));
+  $('p-rate').value=I.rate?I.rate.toFixed(2):'';$('p-annual').value=I.salary?money(I.salary).replace('.00',''):'';$('p-sd').value=I.last||iso(today);$('p-sa').value='';
   payCalc();$('paysheet').hidden=false;document.body.style.overflow='hidden';
 };
 const closePay=()=>{$('paysheet').hidden=true;document.body.style.overflow=''};
 $('p-cancel').onclick=closePay;
 $('paysheet').onclick=e=>{if(e.target.id==='paysheet')closePay()};
-document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-pt]');if(b){ptype=b.dataset.pt;payCalc()}};
-['p-rate','p-hours','p-annual'].forEach(id=>$(id).addEventListener('input',payCalc));
+$('p-type').onclick=e=>{const b=e.target.closest('[data-pt]');if(b){ptype=b.dataset.pt;payCalc()}};
+$('p-basis').onclick=e=>{const b=e.target.closest('[data-b]');if(b){pbasis=b.dataset.b;payCalc()}};
+$('p-sadd').onclick=()=>{const d=$('p-sd').value,a=num($('p-sa').value);
+  if(!d){$('p-sd').focus();return}if(!a){$('p-sa').focus();return}
+  pstubs.push({d,a:Math.round(a*100)/100});$('p-sa').value='';
+  const f=PAY[S.income.freq];if(f.d){const x=fromIso(d);$('p-sd').value=iso(new Date(x.getFullYear(),x.getMonth(),x.getDate()-f.d))}
+  payCalc();$('p-sa').focus()};
+$('p-sa').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('p-sadd').click()}});
+$('p-stubs').onclick=e=>{const x=e.target.closest('[data-del]');if(x){pstubs.splice(+x.dataset.del,1);payCalc()}};
+['p-rate','p-annual'].forEach(id=>$(id).addEventListener('input',payCalc));
 $('payform').onsubmit=e=>{e.preventDefault();const d=payCalc();
-  if(d.type==='hourly'&&!d.rate){$('p-rate').focus();return}
+  if(d.type==='hourly'&&!d.rate&&!recentStubs(d).length){$('p-rate').focus();return}
+  delete d.freq;
   if(d.type==='salary'&&!d.salary){$('p-annual').focus();return}
   Object.assign(S.income,d);save();closePay();renderIncome()};
 $('i-freq').onchange=e=>{S.income.freq=e.target.value;save();renderIncome()};
