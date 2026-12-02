@@ -118,7 +118,7 @@ body.inc{background:var(--group)}
 #incomePage .cap{margin-left:16px}
 #incomePage .foot{margin-left:16px;margin-right:16px}
 .ival{font-variant-numeric:tabular-nums;white-space:nowrap}
-.pos{color:var(--green)}.neg{color:var(--red)}
+.pos{color:var(--green)}.neg{color:var(--red)}.low{color:light-dark(#b88a00,#ffd60a)}
 .big2{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
 .addw{display:flex;flex-direction:column;align-items:center}
 .addw .ib{height:36px}
@@ -216,7 +216,7 @@ body.inc{background:var(--group)}
 <nav class="bar pad">
   <button class="ib" id="paidtoggle" aria-label="Show or hide paid bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 10h9M9.5 14h5"/></svg></button>
   <div class="mid" id="status"></div>
-  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.30, connecting"><i></i><span>v0.30</span></span></div>
+  <div class="addw"><button class="ib" id="edit" aria-label="Edit bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button><button class="ib" id="add" aria-label="Add a bill" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><span id="ver" role="status" data-s="checking" aria-label="Version 0.31, connecting"><i></i><span>v0.31</span></span></div>
 </nav>
 
 <section id="incomePage" class="pad" hidden>
@@ -652,15 +652,15 @@ function renderIncome(){
   if(!yr||!I.last){$('isum').textContent="Fill in your pay to see your paydays and what's left after bills.";$('iout').innerHTML='';return}
   const y=today.getFullYear(),m=today.getMonth(),mon=today.toLocaleDateString('en-US',{month:'long'});
   const inMonth=paydays(new Date(y,m,1),10).filter(d=>d.getMonth()===m&&d.getFullYear()===y);
-  const earned=inMonth.length*per,{paid,left}=monthSums(),billsM=paid+left,net=earned-billsM;
+  const gross=inMonth.length*yr/f.n,taxes=view==='net'?gross-inMonth.length*per:0,earned=gross-taxes,{paid,left}=monthSums(),billsM=paid+left,net=earned-billsM;
   const next=paydays(today,5),until=Math.round((next[0]-today)/DAY);
   $('isum').innerHTML='Next paycheck <b>'+(until===0?'today':until===1?'tomorrow':'in '+until+' days')+'</b> · '+fmtD(next[0]);
   $('iout').innerHTML=`
   <p class="cap">${mon}</p>
   <div class="grp">
-    <div class="srow"><span>Paychecks (${inMonth.length})</span><span class="ival">${money(earned)}</span></div>
+    <div class="srow"><span>Paychecks (${inMonth.length})</span><span class="ival">${money(gross)}</span></div>${view==='net'?`<div class="srow"><span>${netSource(I)==='generic'?'Estimated taxes':'Taxes &amp; deductions'}</span><span class="ival">− ${money(taxes)}</span></div>`:''}
     <div class="srow"><span>Bills</span><span class="ival">− ${money(billsM)}</span></div>
-    <div class="srow"><span style="font-weight:600">Left over</span><span class="ival big2 ${net<0?'neg':'pos'}">${net<0?'−':''}${money(Math.abs(net))}</span></div>
+    <div class="srow"><span style="font-weight:600">Left over</span><span class="ival big2 ${net<0?'neg':net<100?'low':'pos'}">${net<0?'−':''}${money(Math.abs(net))}</span></div>
   </div>
   <p class="foot">${view==='net'?(netSource(I)==='generic'?'After taxes, using the generic tax deduction. This is a rough estimate; your real take-home may differ.':'After taxes and deductions'+(I.type==='hourly'?', based on your paystubs.':', based on your take-home pay.')):"Before taxes and deductions, so what's really left over will be lower."}</p>
   ${view==='net'&&netSource(I)==='generic'?(()=>{const t=taxEstimate(yr),q=v=>money(v/f.n);return `<p class="cap">Estimated taxes per paycheck</p><div class="grp">
